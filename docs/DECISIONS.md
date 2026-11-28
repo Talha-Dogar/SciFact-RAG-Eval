@@ -1,0 +1,21 @@
+# DECISIONS
+
+Locked choices with one-line reasons. Append-only: planning tasks add rows, and nobody edits or removes an existing row unless the user says so. Agents must not contradict these rows. If a task needs a different choice, stop and ask. Stack and model choices live in `AGENTS.md`.
+
+## Data
+| ID | Decision | Reason |
+|---|---|---|
+| D1 | Dataset is BEIR SciFact loaded via Hugging Face | The BEIR UKP download server is unreachable from this network |
+| D2 | Golden set has 90 examples | Keeps drafting and judging cost low for a practice project |
+| D3 | Golden set is split dev/test by `source_claim_id` | Prevents leakage between splits |
+| D4 | Test split is untouched until a task spec says so | Keeps the final numbers honest |
+| D5 | Every golden example is human-validated before use | Gate at task 6 |
+
+## Process
+| ID | Decision | Reason |
+|---|---|---|
+| D6 | Each variant changes exactly one component slot and is compared to `baseline-v1` at L3 | Isolates the cause of any change |
+| D7 | No LLM response cache; reuse comes from saved run artifacts | Simpler harness, and nothing hidden |
+
+## Open items (not locked)
+- Type breakdown of the 90 golden examples and the dev/test counts: set in task 3 (`docs/decisions/03_metrics.md`).
