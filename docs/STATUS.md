@@ -15,7 +15,7 @@ Progress board. Read it at the start of every session. Task specs live in `tasks
 ## Board
 | # | Task | Depends on | Gate | State | Output pointer |
 |---|---|---|---|---|---|
-| 1 | Environment setup, with one DeepSeek / `deepeval` spike call | none | no | todo | none (commands verified in the final report) |
+| 1 | Environment setup, with one DeepSeek / `deepeval` spike call | none | no | done | none (commands verified by the user) |
 | 2 | Dataset load and check | 1 | no | todo | `docs/findings/02_dataset.md` (expected) |
 | 3 | Metrics list and golden-set requirements | 2 | yes | todo | `docs/decisions/03_metrics.md` (expected) |
 | 4 | Variant plan: candidates, one slot changed each, success criteria, variant cap | 3 | yes | todo | `docs/decisions/04_variants.md` (expected) |

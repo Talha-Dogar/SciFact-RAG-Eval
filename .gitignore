@@ -1,1 +1,9 @@
-scifact_rag
+data/
+runs/
+.venv/
+scifact_rag/
+.env
+.deepeval/
+__pycache__/
+.mypy_cache/
+.ruff_cache/
