@@ -17,7 +17,7 @@ Progress board. Read it at the start of every session. Task specs live in `tasks
 |---|---|---|---|---|---|
 | 1 | Environment setup, with one DeepSeek / `deepeval` spike call | none | no | done | none (commands verified by the user) |
 | 2 | Dataset load and check | 1 | no | done | `docs/findings/02_dataset.md` |
-| 3 | Metrics list and golden-set requirements | 2 | yes | todo | `docs/decisions/03_metrics.md` (expected) |
+| 3 | Metrics list and golden-set requirements | 2 | yes | done | `docs/decisions/03_metrics.md` (expected) |
 | 4 | Variant plan: candidates, one slot changed each, success criteria, variant cap | 3 | yes | todo | `docs/decisions/04_variants.md` (expected) |
 | 5 | Evaluation harness and component slots, lock `docs/CONTRACTS.md` | 3, 4 | no | todo | harness code and `docs/CONTRACTS.md` (expected) |
 | 6 | Golden dataset creation and human validation | 2, 3 | yes | todo | validated golden file (path set in task spec) |
