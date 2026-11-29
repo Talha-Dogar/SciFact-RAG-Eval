@@ -20,14 +20,14 @@ Progress board. Read it at the start of every session. Task specs live in `tasks
 | 3 | Metrics list and golden-set requirements | 2 | yes | done | `docs/decisions/03_metrics.md` (expected) |
 | 4 | Variant plan: candidates, one slot changed each, success criteria, variant cap | 3 | yes | todo | `docs/decisions/04_variants.md` (expected) |
 | 5 | Evaluation harness and component slots, lock `docs/CONTRACTS.md` | 3, 4 | no | todo | harness code and `docs/CONTRACTS.md` (expected) |
-| 6 | Golden dataset creation and human validation | 2, 3 | yes | in progress (code complete, awaiting user runs) | `data/golden/golden.jsonl` |
+| 6 | Golden dataset creation and human validation | 2, 3 | yes | done | `dataset_analysis/golden/golden.jsonl` |
 | 7 | Baseline retriever and L1 eval | 2, 5 | no | todo | `docs/findings/baseline.md`, L1 section (expected) |
 | 8 | Baseline generator and L2 eval with gold context | 5, 6 | no | todo | `docs/findings/baseline.md`, L2 section (expected) |
 | 9 | Baseline pipeline assembly, L3 run, then freeze with tag `baseline-v1` | 7, 8 | yes | todo | `docs/findings/baseline.md`, L3 section (expected) |
 | 10 | Variant runs, one row per variant, each changing one slot | 9 | no | todo | `docs/findings/10_V<n>.md` per variant (rows added after task 4) |
 | 11 | Compare and analyze | 9, 10 | no | todo | `docs/findings/11_analysis.md` (expected) |
 | 12 | Final report | all findings | no | todo | `docs/report.md` (expected) |
-| 13 | NEI validation | 6 | no | todo | `data/golden/nei_check.jsonl` (expected) |
+| 13 | NEI validation | 6 | no | done | `data/golden/nei_check.jsonl` |
 
 ## Parallel work
 - Task 6 can start as soon as task 3 is `approved`.

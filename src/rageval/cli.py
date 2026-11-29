@@ -14,6 +14,7 @@ from rageval.dataset_analysis.golden import (
     split_golden,
     validate_interactive,
 )
+from rageval.dataset_analysis.nei_check import run_nei_check
 
 app = typer.Typer(help="SciFact RAG Evaluation CLI")
 data_app = typer.Typer(help="Dataset management commands")
@@ -124,6 +125,41 @@ def golden_stats(
     success = show_stats(path=path)
     if not success:
         raise typer.Exit(code=1)
+
+
+@golden_app.command(name="nei-check")
+def golden_nei_check(
+    limit: Annotated[
+        int | None,
+        typer.Option(
+            "--limit",
+            help="Limit number of unanswerable examples to check (smoke mode)",
+        ),
+    ] = None,
+    n_docs: Annotated[
+        int,
+        typer.Option(
+            "--n-docs",
+            help="Number of documents to provide to evaluators",
+        ),
+    ] = 7,
+    seed: Annotated[
+        int,
+        typer.Option(
+            "--seed",
+            help="Random seed for shuffling",
+        ),
+    ] = 42,
+    path: Annotated[
+        Path,
+        typer.Option(
+            "--path",
+            help="Path to golden.jsonl",
+        ),
+    ] = GOLDEN_PATH,
+) -> None:
+    """NEI verification of unanswerable golden examples."""
+    run_nei_check(golden_path=path, limit=limit, n_docs=n_docs, seed=seed)
 
 
 if __name__ == "__main__":

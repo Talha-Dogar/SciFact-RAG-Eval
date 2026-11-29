@@ -15,7 +15,7 @@ Two LLM evaluators judge each example against 7 corpus documents. Examples flagg
 - New prompts (Python modules): `prompts/nei_check_a_v1.py`, `prompts/nei_check_b_v1.py`. Each defines one module-level string constant `PROMPT` with `{question}` and `{documents}` placeholders. Literal braces in the JSON example are escaped as `{{` and `}}`.
 - `prompts/__init__.py` already exists from task 6 if it was needed. Do not create it here.
 - Edit: `src/rageval/cli.py` (add the `nei-check` command to the existing `golden` group only), `docs/STATUS.md`
-- Import `promote_reserve` and the golden file read/write helpers from `rageval.data.golden`. Do not edit `golden.py`. If a needed helper is not importable, stop and ask.
+- Import `promote_reserve` and the golden file read/write helpers from `rageval.dataset_analysis.golden`. Do not edit `golden.py`. If a needed helper is not importable, stop and ask.
 - If `rank_bm25` is not installed, stop and ask. Do not add dependencies.
 - Any other file: stop and ask.
 
@@ -26,7 +26,7 @@ Paths (if `docs/STRUCTURE.md` names different locations, stop and ask):
 
 ## Data rules
 - Documents come from `corpus.jsonl`. Source claim text and `cited_doc_ids` come from `claims_train.jsonl` and `claims_dev.jsonl` via `source_claim_id`. Never open `claims_test.jsonl`.
-- Judge model: `DeepSeek-V4-Pro-0813` via `ChatOpenAI` with the DeepSeek `base_url` (see `docs/STACK.md`). Temperature 0. Tracing off. `repeats` is 1.
+- Judge model: `deepseek-v4-pro` via `ChatOpenAI` with the DeepSeek `base_url` (see `docs/STACK.md`). Temperature 0. Tracing off. `repeats` is 1.
 - Both evaluators use the same model with different prompts. No other model IDs.
 
 ## Which examples are checked
@@ -73,7 +73,7 @@ After the run, print a table: `query_id`, A label, B label, decision, and the re
 
 ## After verification (the user does this)
 - Review the results table and `nei_check.jsonl`. Override a decision only if an evaluator was clearly wrong.
-- Add a one-line note to `docs/DECISIONS.md` by hand with the number of examples dropped by the check. The agent never edits `DECISIONS.md`.
+- Add a one-line note to `docs/DECISIONS.md` by hand with the number of examples dropped by the check. The agent never edits `DECISIONS.md`. Provide line for user to add manually
 - Add task 13 to the task list. Tasks 8 and 9 now depend on it.
 
 ## Agent finish steps
