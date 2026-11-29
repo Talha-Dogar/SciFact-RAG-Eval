@@ -8,7 +8,7 @@ Evidence:
 Instructions:
 1. Question:
 - Write an informal, conversational question in lay wording from a first-person perspective (e.g. "I read that ... is this true?", "A friend told me that ...").
-- At most 2 sentences.
+- At most 3 sentences.
 - Do NOT copy the exact scientific phrasing of the claim.
 - Do NOT use meta-phrases like "the claim", "the abstract", or "the document".
 - Do NOT reveal or leak the verdict in the question.

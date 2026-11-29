@@ -22,7 +22,7 @@ docs/
 tasks/                         one spec per task, written just in time
 src/rageval/
   settings.py, cli.py          settings (paths, keys); Typer CLI root
-  data/                        dataset_check.py now; golden-set code later (task 06)
+  dataset_analysis/                        dataset_check.py now; golden-set code later (task 06)
   indexing/, retrieval/        (planned) chunking, embeddings, index; retrievers and rerankers
   generation/                  (planned) generator chain, prompts, output parser
   metrics/                     (planned) L1, deterministic, deepeval-judged metrics
