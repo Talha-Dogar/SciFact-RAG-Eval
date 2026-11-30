@@ -18,5 +18,19 @@ Locked choices with one-line reasons. Append-only: planning tasks add rows, and 
 | D7 | Each variant changes exactly one component slot and is compared to `baseline-v1` at L3 | Isolates the cause of any change |
 | D8 | No LLM response cache; reuse comes from saved run artifacts | Simpler harness, and nothing hidden |
 
-## Open items (not locked)
-- Type breakdown of the 90 golden examples and the dev/test counts: set in task 3 (`docs/decisions/03_metrics.md`).
+| D9 │ The golden set consists of 90 main evaluation 
+  │ examples distributed across four query        
+  │ styles—25 direct factual, 25 conversational,  
+  25                                              
+  │ evidence explanation, and 15                  
+  │ unanswerable—alongside a 17-example reserve   
+  │ pool. Split partition is established with     
+  │ roughly a one-third to two-thirds ratio (31   
+  dev                                             
+  │ and ~60 test examples) partitioned strictly   
+  │ disjoint by source_claim_id to eliminate      
+  │ leakage. Across answerable classes, verdicts  
+  │ remain balanced between SUPPORT and CONTRADICT
+  │ (~25 examples each in dev/test combined) with 
+  │ all unanswerable queries designated as        
+  │ NOT_ENOUGH_INFO following corpus verification.

@@ -18,6 +18,8 @@ from rageval.dataset_analysis.sources import (
     load_corpus,
     load_examples,
 )
+from rageval.generation import context_formatters as _cf  # noqa: F401
+from rageval.generation import generators as _gen  # noqa: F401
 from rageval.indexing import components as _indexing  # noqa: F401 (register whole_doc, bge_small)
 from rageval.metrics import (
     compute_aggregate_deterministic_metrics,

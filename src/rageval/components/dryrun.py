@@ -127,16 +127,15 @@ class DryrunContextFormatter:
 
 
 class PromptParams(BaseModel):
-    prompt_file: str = "prompts/rag_dryrun_v1.py"
+    prompt_file: str | None = None
 
 
-@register("prompt", "rag_dryrun_v1", params_schema=PromptParams)
-class DryrunPrompt:
-    """Prompt loader providing text and SHA-256."""
+class BasePromptLoader:
+    """Prompt loader providing text and SHA-256 from a file."""
 
-    def __init__(self, prompt_file: str = "prompts/rag_dryrun_v1.py") -> None:
-        self.name = "rag_dryrun_v1"
-        self.path = Path(prompt_file)
+    def __init__(self, name: str, default_path: str, prompt_file: str | None = None) -> None:
+        self.name = name
+        self.path = Path(prompt_file) if prompt_file else Path(default_path)
 
     def get_prompt_text(self) -> str:
         if self.path.exists():
@@ -153,6 +152,22 @@ class DryrunPrompt:
             return hashlib.sha256(self.path.read_bytes()).hexdigest()
         text = self.get_prompt_text()
         return hashlib.sha256(text.encode()).hexdigest()
+
+
+@register("prompt", "rag_dryrun_v1", params_schema=PromptParams)
+class DryrunPrompt(BasePromptLoader):
+    """Prompt loader for rag_dryrun_v1."""
+
+    def __init__(self, prompt_file: str | None = None) -> None:
+        super().__init__("rag_dryrun_v1", "prompts/rag_dryrun_v1.py", prompt_file)
+
+
+@register("prompt", "rag_grounded_v1", params_schema=PromptParams)
+class RagGroundedV1Prompt(BasePromptLoader):
+    """Prompt loader for rag_grounded_v1."""
+
+    def __init__(self, prompt_file: str | None = None) -> None:
+        super().__init__("rag_grounded_v1", "prompts/rag_grounded_v1.txt", prompt_file)
 
 
 class DryrunGeneratorParams(BaseModel):
