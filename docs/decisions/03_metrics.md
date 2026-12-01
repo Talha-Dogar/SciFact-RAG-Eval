@@ -18,11 +18,11 @@ Ground truth comes from each claim's `evidence` field in the labeled splits (see
 
 ## L1: Retriever
 
-Data: labeled train claims with non-empty evidence. Relevance is binary at document level.
+Data: golden set dev partition (`source: golden`, `split: dev`). Relevance is binary at document level based on `GoldEvidence.document_id`. Examples with empty gold evidence (unanswerable / NEI) are excluded from retrieval metrics by the harness and reported as an excluded count.
 
 | Metric | Rationale | Eval requirements |
 |---|---|---|
-| Recall@K (primary) | The gold paper must reach the generator or no verdict can be right. | Claim text as query; gold = evidence doc IDs; report K=5 and K=20. |
+| Recall@K (primary) | The gold paper must reach the generator or no verdict can be right. | Question text as query; gold = evidence doc IDs; report K=5 and K=20. |
 | MRR | Shows how high the first gold paper ranks, which matters for small context windows. | Same inputs; reciprocal rank of the first gold doc, averaged over claims. |
 | NDCG@K, binary (secondary) | Rewards good ordering for multi-evidence claims, but adds little over MRR with binary labels. | Same inputs; binary relevance from evidence doc IDs. |
 | Retrieval latency | A practical cost check when comparing hybrid or reranked variants. | Wall-clock time per query, reported as median and p95. |
@@ -69,7 +69,7 @@ Data: golden set. The generator receives retrieved context instead of gold conte
 
 ## Golden-set requirements
 
-- Built from dev claims only. Train stays free for L1 tuning and L1 metrics. The test split is unused.
+- Evaluated on the dev partition for L1, L2, and L3 benchmarks. The test split is unused until final testing.
 - Balanced across SUPPORT, CONTRADICT, and NEI. State in the report that this differs from the natural class ratio.
 - Questions and reference answers are LLM-drafted, then human-validated, and inherit verdict and evidence from `source_claim_id`.
 - Question phrasing must not leak the verdict; check this during validation.

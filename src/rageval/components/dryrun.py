@@ -4,6 +4,7 @@ import hashlib
 import json
 import random
 from pathlib import Path
+from typing import Any
 
 from pydantic import BaseModel
 
@@ -142,7 +143,7 @@ class DryrunPrompt:
             if self.path.suffix == ".py":
                 scope: dict[str, Any] = {}
                 code = self.path.read_text(encoding="utf-8")
-                exec(code, scope)
+                exec(code, scope)  # noqa: S102
                 return str(scope.get("PROMPT_TEXT", code))
             return self.path.read_text(encoding="utf-8")
         return "Context: {context}\nQuestion: {question}"

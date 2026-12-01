@@ -1,0 +1,1 @@
+"""Retrieval components: dense retriever."""

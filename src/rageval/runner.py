@@ -7,6 +7,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+import langsmith
 import yaml
 
 from rageval.attribution import attribute_failure
@@ -17,6 +18,7 @@ from rageval.dataset_analysis.sources import (
     load_corpus,
     load_examples,
 )
+from rageval.indexing import components as _indexing  # noqa: F401 (register whole_doc, bge_small)
 from rageval.metrics import (
     compute_aggregate_deterministic_metrics,
     compute_example_deterministic_metrics,
@@ -26,6 +28,7 @@ from rageval.metrics import (
 )
 from rageval.registry import build
 from rageval.report import generate_run_report
+from rageval.retrieval import components as _retrieval  # noqa: F401 (register dense)
 from rageval.schemas import (
     CorpusDocument,
     FailureRecord,
@@ -35,6 +38,7 @@ from rageval.schemas import (
     RetrievedDoc,
     ScoreRecord,
 )
+from rageval.settings import settings
 from rageval.tracing import eval_trace_scope
 
 logger = logging.getLogger(__name__)
@@ -156,6 +160,16 @@ def run_evaluation(
         if "retriever" in config.slots
         else None
     )
+    # For retrievers that self-wire their chunker/embedder (e.g. dense), verify
+    # that the internally-used names match the config's declared slots so the
+    # config hash cannot describe a different pipeline than the one that ran.
+    if retriever is not None and hasattr(retriever, "verify_config_slots"):
+        _cfg_chunker_name = config.slots["chunker"].name if "chunker" in config.slots else ""
+        _cfg_embedder_name = config.slots["embedder"].name if "embedder" in config.slots else ""
+        retriever.verify_config_slots(
+            config_chunker_name=_cfg_chunker_name,
+            config_embedder_name=_cfg_embedder_name,
+        )
     reranker = (
         build("reranker", config.slots["reranker"].name, config.slots["reranker"].params)
         if "reranker" in config.slots
@@ -238,147 +252,163 @@ def run_evaluation(
         },
     ):
         for ex in examples:
-            # 1. Retrieval Stage (L1, L3)
-            retrieved_docs: list[RetrievedDoc] = []
-            if config.level in (Level.l1, Level.l3):
-                if ex.query_id in reused_retrievals:
-                    rec = reused_retrievals[ex.query_id]
-                    retrieved_docs = rec.docs
-                else:
-                    t0 = time.perf_counter()
-                    k = config.slots["retriever"].params.get("k", 5) if retriever else 5
-                    raw_docs = retriever.retrieve(ex.question, k=k) if retriever else []
-                    reranked = reranker.rerank(ex.question, raw_docs) if reranker else raw_docs
-                    lat = (time.perf_counter() - t0) * 1000.0
-                    rec = RetrievalRecord(query_id=ex.query_id, docs=reranked, latency_ms=lat)
-                    retrieved_docs = reranked
-                    retrieval_latencies.append(lat)
+            root_span_name = f"{config.level.value}.query"
+            with langsmith.trace(
+                name=root_span_name,
+                run_type="chain",
+                tags=[f"level:{config.level.value}"],
+                metadata={
+                    "query_id": ex.query_id,
+                    "split": config.split,
+                    "config_hash": config_hash,
+                    "level": config.level.value,
+                },
+            ):
+                # 1. Retrieval Stage (L1, L3)
+                retrieved_docs: list[RetrievedDoc] = []
+                if config.level in (Level.l1, Level.l3):
+                    if ex.query_id in reused_retrievals:
+                        rec = reused_retrievals[ex.query_id]
+                        retrieved_docs = rec.docs
+                    else:
+                        t0 = time.perf_counter()
+                        k = config.slots["retriever"].params.get("k", 5) if retriever else 5
+                        raw_docs = retriever.retrieve(ex.question, k=k) if retriever else []
+                        reranked = reranker.rerank(ex.question, raw_docs) if reranker else raw_docs
+                        lat = (time.perf_counter() - t0) * 1000.0
+                        rec = RetrievalRecord(query_id=ex.query_id, docs=reranked, latency_ms=lat)
+                        retrieved_docs = reranked
+                        retrieval_latencies.append(lat)
 
-                retrieval_records.append(rec)
-                with retrieval_path.open("a", encoding="utf-8") as f:
-                    f.write(rec.model_dump_json() + "\n")
+                    retrieval_records.append(rec)
+                    with retrieval_path.open("a", encoding="utf-8") as f:
+                        f.write(rec.model_dump_json() + "\n")
 
-            # 2. Generation Stage (L2, L3)
-            ex_generations: list[GenerationRecord] = []
-            if config.level in (Level.l2, Level.l3):
-                if config.level == Level.l2:
-                    gold_docs: list[RetrievedDoc] = []
-                    for rank_i, doc_id in enumerate(ex.context_doc_ids, start=1):
-                        cdoc = corpus_map.get(doc_id)
-                        text = (
-                            f"{cdoc.title}\n{cdoc.abstract}"
-                            if cdoc
-                            else f"Abstract of doc {doc_id}"
-                        )
-                        gold_docs.append(
-                            RetrievedDoc(
-                                doc_id=doc_id,
-                                score=1.0,
-                                rank=rank_i,
-                                text=text,
+                # 2. Generation Stage (L2, L3)
+                ex_generations: list[GenerationRecord] = []
+                if config.level in (Level.l2, Level.l3):
+                    if config.level == Level.l2:
+                        gold_docs: list[RetrievedDoc] = []
+                        for rank_i, doc_id in enumerate(ex.context_doc_ids, start=1):
+                            cdoc = corpus_map.get(doc_id)
+                            text = (
+                                f"{cdoc.title}\n{cdoc.abstract}"
+                                if cdoc
+                                else f"Abstract of doc {doc_id}"
+                            )
+                            gold_docs.append(
+                                RetrievedDoc(
+                                    doc_id=doc_id,
+                                    score=1.0,
+                                    rank=rank_i,
+                                    text=text,
+                                )
+                            )
+                        context_docs_for_gen = gold_docs
+                    else:
+                        context_docs_for_gen = retrieved_docs
+
+                    context_str = (
+                        context_formatter.format_context(context_docs_for_gen)
+                        if context_formatter
+                        else ""
+                    )
+                    prompt_tpl = prompt_component.get_prompt_text() if prompt_component else ""
+
+                    for rep in range(config.repeats):
+                        gen_rec = (
+                            generator.generate(
+                                prompt_template=prompt_tpl,
+                                context=context_str,
+                                question=ex.question,
+                                query_id=ex.query_id,
+                                repeat_idx=rep,
+                            )
+                            if generator
+                            else GenerationRecord(
+                                query_id=ex.query_id,
+                                repeat_idx=rep,
+                                raw_output="",
+                                prompt_tokens=0,
+                                completion_tokens=0,
+                                latency_ms=0.0,
+                                model="",
                             )
                         )
-                    context_docs_for_gen = gold_docs
-                else:
-                    context_docs_for_gen = retrieved_docs
+                        gen_rec.cost_usd = _calculate_cost(
+                            gen_rec.model,
+                            gen_rec.prompt_tokens,
+                            gen_rec.completion_tokens,
+                            pricing,
+                        )
+                        generation_latencies.append(gen_rec.latency_ms)
+                        total_prompt_tokens += gen_rec.prompt_tokens
+                        total_completion_tokens += gen_rec.completion_tokens
+                        if gen_rec.cost_usd is not None and total_cost is not None:
+                            total_cost += gen_rec.cost_usd
+                        else:
+                            total_cost = None
 
-                context_str = (
-                    context_formatter.format_context(context_docs_for_gen)
-                    if context_formatter
-                    else ""
-                )
-                prompt_tpl = prompt_component.get_prompt_text() if prompt_component else ""
+                        ex_generations.append(gen_rec)
+                        generation_records.append(gen_rec)
+                        with generations_path.open("a", encoding="utf-8") as f:
+                            f.write(gen_rec.model_dump_json() + "\n")
 
+                # 3. Metrics Stage
                 for rep in range(config.repeats):
-                    gen_rec = (
-                        generator.generate(
-                            prompt_template=prompt_tpl,
-                            context=context_str,
-                            question=ex.question,
-                            query_id=ex.query_id,
-                            repeat_idx=rep,
+                    current_metrics: dict[str, float | None] = {}
+                    judge_reasons: dict[str, str] = {}
+                    judge_errors: dict[str, str] = {}
+
+                    if config.level in (Level.l1, Level.l3):
+                        ret_m, _ = compute_retrieval_metrics(ex, retrieved_docs)
+                        current_metrics.update(ret_m)
+
+                    gen_item = ex_generations[rep] if ex_generations else None
+                    if config.level in (Level.l2, Level.l3) and gen_item is not None:
+                        ctx_docs = (
+                            context_docs_for_gen if config.level == Level.l2 else retrieved_docs
                         )
-                        if generator
-                        else GenerationRecord(
-                            query_id=ex.query_id,
-                            repeat_idx=rep,
-                            raw_output="",
-                            prompt_tokens=0,
-                            completion_tokens=0,
-                            latency_ms=0.0,
-                            model="",
-                        )
+                        det_m = compute_example_deterministic_metrics(ex, gen_item, ctx_docs)
+                        current_metrics.update(det_m)
+
+                        if config.judge:
+                            j_scores, j_reasons, j_errs = compute_judged_metrics(
+                                example=ex,
+                                generation=gen_item,
+                                context_docs=ctx_docs,
+                                level=config.level.value,
+                            )
+                            current_metrics.update(j_scores)
+                            judge_reasons.update(j_reasons)
+                            judge_errors.update(j_errs)
+
+                    score_rec = ScoreRecord(
+                        query_id=ex.query_id,
+                        repeat_idx=rep,
+                        langsmith_run_id=gen_item.langsmith_run_id if gen_item else None,
+                        metrics=current_metrics,
+                        judge_reasons=judge_reasons,
+                        judge_errors=judge_errors,
                     )
-                    gen_rec.cost_usd = _calculate_cost(
-                        gen_rec.model,
-                        gen_rec.prompt_tokens,
-                        gen_rec.completion_tokens,
-                        pricing,
+                    score_records.append(score_rec)
+                    with scores_path.open("a", encoding="utf-8") as f:
+                        f.write(score_rec.model_dump_json() + "\n")
+
+                # 4. Attribution (L3 only)
+                if config.level == Level.l3 and ex_generations:
+                    primary_gen = ex_generations[0]
+                    fail_rec = attribute_failure(
+                        example=ex,
+                        generation=primary_gen,
+                        retrieved_docs=retrieved_docs,
+                        context_cutoff=config.slots["retriever"].params.get("k", 5)
+                        if retriever
+                        else 5,
                     )
-                    generation_latencies.append(gen_rec.latency_ms)
-                    total_prompt_tokens += gen_rec.prompt_tokens
-                    total_completion_tokens += gen_rec.completion_tokens
-                    if gen_rec.cost_usd is not None and total_cost is not None:
-                        total_cost += gen_rec.cost_usd
-                    else:
-                        total_cost = None
-
-                    ex_generations.append(gen_rec)
-                    generation_records.append(gen_rec)
-                    with generations_path.open("a", encoding="utf-8") as f:
-                        f.write(gen_rec.model_dump_json() + "\n")
-
-            # 3. Metrics Stage
-            for rep in range(config.repeats):
-                current_metrics: dict[str, float | None] = {}
-                judge_reasons: dict[str, str] = {}
-                judge_errors: dict[str, str] = {}
-
-                if config.level in (Level.l1, Level.l3):
-                    ret_m, _ = compute_retrieval_metrics(ex, retrieved_docs)
-                    current_metrics.update(ret_m)
-
-                gen_item = ex_generations[rep] if ex_generations else None
-                if config.level in (Level.l2, Level.l3) and gen_item is not None:
-                    ctx_docs = context_docs_for_gen if config.level == Level.l2 else retrieved_docs
-                    det_m = compute_example_deterministic_metrics(ex, gen_item, ctx_docs)
-                    current_metrics.update(det_m)
-
-                    if config.judge:
-                        j_scores, j_reasons, j_errs = compute_judged_metrics(
-                            example=ex,
-                            generation=gen_item,
-                            context_docs=ctx_docs,
-                            level=config.level.value,
-                        )
-                        current_metrics.update(j_scores)
-                        judge_reasons.update(j_reasons)
-                        judge_errors.update(j_errs)
-
-                score_rec = ScoreRecord(
-                    query_id=ex.query_id,
-                    repeat_idx=rep,
-                    langsmith_run_id=gen_item.langsmith_run_id if gen_item else None,
-                    metrics=current_metrics,
-                    judge_reasons=judge_reasons,
-                    judge_errors=judge_errors,
-                )
-                score_records.append(score_rec)
-                with scores_path.open("a", encoding="utf-8") as f:
-                    f.write(score_rec.model_dump_json() + "\n")
-
-            # 4. Attribution (L3 only)
-            if config.level == Level.l3 and ex_generations:
-                primary_gen = ex_generations[0]
-                fail_rec = attribute_failure(
-                    example=ex,
-                    generation=primary_gen,
-                    retrieved_docs=retrieved_docs,
-                    context_cutoff=config.slots["retriever"].params.get("k", 5) if retriever else 5,
-                )
-                failure_records.append(fail_rec)
-                with failures_path.open("a", encoding="utf-8") as f:
-                    f.write(fail_rec.model_dump_json() + "\n")
+                    failure_records.append(fail_rec)
+                    with failures_path.open("a", encoding="utf-8") as f:
+                        f.write(fail_rec.model_dump_json() + "\n")
 
     # Aggregate metrics computation
     aggregate_metrics: dict[str, Any] = {}
