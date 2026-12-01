@@ -112,6 +112,7 @@ class DeepSeekChatGenerator:
             time.sleep(1.0)
             return self.llm.invoke([HumanMessage(content=prompt)])
 
+    @traceable(name="generation.llm_call", run_type="llm")
     def generate(
         self,
         prompt_template: str,
