@@ -24,7 +24,7 @@ src/rageval/
   settings.py, cli.py          settings (paths, keys); Typer CLI root
   dataset_analysis/                        dataset_check.py now; golden-set code later (task 06)
   indexing/, retrieval/        (planned) chunking, embeddings, index; retrievers and rerankers
-  generation/                  (planned) generator chain, prompts, output parser
+  generation/                  context_formatters.py, generators.py
   metrics/                     (planned) L1, deterministic, deepeval-judged metrics
   runner / report / attribution  (planned) staged runs, compare, L3 failure causes
 data/                          gitignored: raw archive, extracted SciFact, indexes, golden file

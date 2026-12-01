@@ -17,6 +17,8 @@ from rageval.dataset_analysis.sources import (
     load_corpus,
     load_examples,
 )
+from rageval.generation import context_formatters as _cf  # noqa: F401
+from rageval.generation import generators as _gen  # noqa: F401
 from rageval.metrics import (
     compute_aggregate_deterministic_metrics,
     compute_example_deterministic_metrics,
@@ -35,6 +37,7 @@ from rageval.schemas import (
     RetrievedDoc,
     ScoreRecord,
 )
+from rageval.settings import settings
 from rageval.tracing import eval_trace_scope
 
 logger = logging.getLogger(__name__)
@@ -118,7 +121,7 @@ def run_evaluation(
 
     # Save resolved config.yaml
     with (run_dir / "config.yaml").open("w", encoding="utf-8") as f:
-        yaml.safe_dump(config.model_dump(), f, sort_keys=False)
+        yaml.safe_dump(config.model_dump(mode="json"), f, sort_keys=False)
 
     pricing = _load_pricing(pricing_path)
 

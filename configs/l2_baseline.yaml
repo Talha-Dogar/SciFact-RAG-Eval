@@ -1,0 +1,14 @@
+name: l2_baseline
+level: l2
+source: golden
+split: dev
+golden_path: data/golden/golden.jsonl
+slots:
+  context_formatter: {name: id_tagged, params: {}}
+  prompt:            {name: rag_grounded_v1, params: {}}
+  generator:         {name: deepseek_chat, params: {temperature: 0.0, max_tokens: 1024}}
+metrics: [verdict_accuracy, verdict_macro_f1, missed_abstention, false_abstention, citation_precision, citation_recall, citation_validity]
+judge: true
+repeats: 1
+seed: 42
+trace: true
