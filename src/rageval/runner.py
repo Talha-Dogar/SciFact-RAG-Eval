@@ -122,7 +122,7 @@ def run_evaluation(
 
     # Save resolved config.yaml
     with (run_dir / "config.yaml").open("w", encoding="utf-8") as f:
-        yaml.safe_dump(config.model_dump(), f, sort_keys=False)
+        yaml.safe_dump(config.model_dump(mode="json"), f, sort_keys=False)
 
     pricing = _load_pricing(pricing_path)
 

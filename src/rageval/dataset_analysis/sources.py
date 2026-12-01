@@ -26,7 +26,7 @@ def load_corpus(data_dir: str | Path | None = None) -> list[CorpusDocument]:
     base_dir = Path(data_dir or settings.RAGEVAL_DATA_DIR)
     corpus_path = base_dir / "corpus.jsonl"
     if not corpus_path.exists():
-        corpus_path = base_dir / "scifact_raw" / "corpus.jsonl"
+        corpus_path = base_dir / "scifact_raw" / "data" / "corpus.jsonl"
 
     if not corpus_path.exists():
         raise FileNotFoundError(f"Corpus file not found at {corpus_path}")

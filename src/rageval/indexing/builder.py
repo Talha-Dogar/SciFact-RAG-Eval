@@ -67,7 +67,7 @@ def build_index(
     data_dir = Path(settings.RAGEVAL_DATA_DIR)
     corpus_path = data_dir / "corpus.jsonl"
     if not corpus_path.exists():
-        corpus_path = data_dir / "scifact_raw" / "corpus.jsonl"
+        corpus_path = data_dir / "scifact_raw" / "data" / "corpus.jsonl"
 
     corpus_hash = compute_file_sha256(corpus_path)
     folder_name = _index_folder_name(
@@ -140,7 +140,7 @@ def get_or_build_index(
     data_dir = Path(settings.RAGEVAL_DATA_DIR)
     corpus_path = data_dir / "corpus.jsonl"
     if not corpus_path.exists():
-        corpus_path = data_dir / "scifact_raw" / "corpus.jsonl"
+        corpus_path = data_dir / "scifact_raw" / "data" / "corpus.jsonl"
 
     corpus_hash = compute_file_sha256(corpus_path)
     folder_name = _index_folder_name(
