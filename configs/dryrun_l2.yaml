@@ -1,0 +1,14 @@
+name: dryrun_l2
+level: l2
+source: golden
+split: dev
+golden_path: data/golden/golden.jsonl
+slots:
+  context_formatter: {name: dryrun, params: {}}
+  prompt:    {name: rag_dryrun_v1, params: {}}
+  generator: {name: dryrun, params: {}}
+metrics: [verdict_accuracy, verdict_macro_f1, abstention_accuracy, citation_validity, citation_precision, citation_recall]
+judge: false
+repeats: 1
+seed: 42
+trace: true

@@ -1,0 +1,8 @@
+# Per-million-token prices keyed by model ID.
+# Fill prompt_per_1m and completion_per_1m.
+# Leave empty for user to fill (missing pricing reported as "pricing: missing").
+#
+# Examples:
+# deepseek-chat:
+#   prompt_per_1m: 0.14
+#   completion_per_1m: 0.28

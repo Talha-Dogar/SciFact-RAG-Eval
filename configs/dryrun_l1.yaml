@@ -1,0 +1,14 @@
+name: dryrun_l1
+level: l1
+source: scifact_claims
+split: dev
+slots:
+  chunker:   {name: dryrun, params: {}}
+  embedder:  {name: dryrun, params: {}}
+  retriever: {name: dryrun, params: {k: 5}}
+  reranker:  {name: passthrough, params: {}}
+metrics: [recall_at_5, recall_at_20, mrr]
+judge: false
+repeats: 1
+seed: 42
+trace: true

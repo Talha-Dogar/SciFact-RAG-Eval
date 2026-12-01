@@ -10,12 +10,13 @@ Locked choices with one-line reasons. Append-only: planning tasks add rows, and 
 | D3 | Golden set is split dev/test by `source_claim_id` | Prevents leakage between splits |
 | D4 | Test split is untouched until a task spec says so | Keeps the final numbers honest |
 | D5 | Every golden example is human-validated before use | Gate at task 6 |
+| D6 | In golden set expected_verdict is relative to the question as asked: SUPPORT means the evidence affirms the question's premise, |  CONTRADICT means it refutes it, NOT_ENOUGH_INFO means it does neither
 
 ## Process
 | ID | Decision | Reason |
 |---|---|---|
-| D6 | Each variant changes exactly one component slot and is compared to `baseline-v1` at L3 | Isolates the cause of any change |
-| D7 | No LLM response cache; reuse comes from saved run artifacts | Simpler harness, and nothing hidden |
+| D7 | Each variant changes exactly one component slot and is compared to `baseline-v1` at L3 | Isolates the cause of any change |
+| D8 | No LLM response cache; reuse comes from saved run artifacts | Simpler harness, and nothing hidden |
 
 ## Open items (not locked)
 - Type breakdown of the 90 golden examples and the dev/test counts: set in task 3 (`docs/decisions/03_metrics.md`).
