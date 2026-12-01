@@ -21,7 +21,7 @@ Progress board. Read it at the start of every session. Task specs live in `tasks
 | 4 | Variant plan: candidates, one slot changed each, success criteria, variant cap | 3 | yes | todo | `docs/decisions/04_variants.md` (expected) |
 | 5 | Evaluation harness and component slots, lock `docs/CONTRACTS.md` | 3, 4 | no | done | `docs/CONTRACTS.md` |
 | 6 | Golden dataset creation and human validation | 2, 3 | yes | done | `dataset_analysis/golden/golden.jsonl` |
-| 7 | Baseline retriever and L1 eval | 2, 5 | no | todo | `docs/findings/baseline.md`, L1 section (expected) |
+| 7 | Baseline retriever and L1 eval | 2, 5 | no | in_progress | `docs/findings/baseline.md`, L1 section (expected) |
 | 8 | Baseline generator and L2 eval with gold context | 5, 6 | no | todo | `docs/findings/baseline.md`, L2 section (expected) |
 | 9 | Baseline pipeline assembly, L3 run, then freeze with tag `baseline-v1` | 7, 8 | yes | todo | `docs/findings/baseline.md`, L3 section (expected) |
 | 10 | Variant runs, one row per variant, each changing one slot | 9 | no | todo | `docs/findings/10_V<n>.md` per variant (rows added after task 4) |
