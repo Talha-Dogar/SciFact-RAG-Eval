@@ -20,8 +20,8 @@ class Settings(BaseSettings):
     RAGEVAL_DATA_DIR: str = "data"
     RAGEVAL_RUNS_DIR: str = "runs"
     DEEPEVAL_TELEMETRY_OPT_OUT: str = "YES"
-    GENERATOR_MODEL: str = "deepseek-flash"
-    JUDGE_MODEL: str = "deepseek-v4-pro"
+    GENERATOR_MODEL: str = "deepseek-v4-pro" 
+    JUDGE_MODEL: str = "deepseek-flash"
 
 
 settings = Settings()
