@@ -7,3 +7,4 @@ scifact_rag/
 __pycache__/
 .mypy_cache/
 .ruff_cache/
+samples/

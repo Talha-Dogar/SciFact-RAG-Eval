@@ -81,10 +81,15 @@ def run_evaluation(
 ) -> Path:
     """Execute evaluation run and output results into runs/<timestamp>_<name>_<hash8>/."""
     # Test split protection
-    if config.split == "test" and not allow_test:
+    effective_allow_test = allow_test or (config.allow_test and config.example_ids_file is not None)
+    if config.split == "test" and not effective_allow_test:
         raise PermissionError(
-            "Refusal: Running on the 'test' split is prohibited without --allow-test."
+            "Refusal: Running on the 'test' split is prohibited without --allow-test "
+            "(or both example_ids_file and allow_test: true in config)."
         )
+
+    if config.example_ids_file is not None and limit is not None:
+        raise ValueError("Cannot use both 'example_ids_file' in config and '--limit' on CLI.")
 
     # Overrides
     if repeats is not None:
@@ -134,8 +139,23 @@ def run_evaluation(
         split=config.split,
         golden_path=config.golden_path,
         limit=limit,
-        allow_test=allow_test,
+        allow_test=effective_allow_test,
     )
+    if config.example_ids_file is not None:
+        ids_path = Path(config.example_ids_file)
+        if not ids_path.exists():
+            raise FileNotFoundError(f"example_ids_file not found: {ids_path}")
+        with ids_path.open("r", encoding="utf-8") as f:
+            requested_ids = [
+                line.strip() for line in f if line.strip() and not line.strip().startswith("#")
+            ]
+        ex_map = {ex.query_id: ex for ex in examples}
+        missing_ids = [qid for qid in requested_ids if qid not in ex_map]
+        if missing_ids:
+            raise ValueError(
+                f"Unknown or unaccepted example_ids in {config.example_ids_file}: {missing_ids}"
+            )
+        examples = [ex_map[qid] for qid in requested_ids]
 
     # Corpus docs map for L2 gold context
     corpus_map: dict[str, CorpusDocument] = {}
@@ -308,7 +328,11 @@ def run_evaluation(
                             )
                         context_docs_for_gen = gold_docs
                     else:
-                        context_docs_for_gen = retrieved_docs
+                        context_docs_for_gen = (
+                            retrieved_docs[: config.context_k]
+                            if config.context_k is not None
+                            else retrieved_docs
+                        )
 
                     context_str = (
                         context_formatter.format_context(context_docs_for_gen)
@@ -380,6 +404,7 @@ def run_evaluation(
                                 generation=gen_item,
                                 context_docs=ctx_docs,
                                 level=config.level.value,
+                                judge_metrics=config.judge_metrics,
                             )
                             current_metrics.update(j_scores)
                             judge_reasons.update(j_reasons)

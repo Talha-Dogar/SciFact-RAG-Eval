@@ -94,8 +94,12 @@ Every model and field:
 - `split: Literal["train", "dev", "test"]`
 - `golden_path: str = "data/golden.jsonl"`
 - `slots: dict[str, SlotConfig]` (requires exact slots per level)
+- `context_k: int | None = None` (optional L3 cut: passes `retrieved_docs[:context_k]` to `context_formatter`)
 - `metrics: list[str]` (validated against `LEVEL_METRICS`)
 - `judge: bool = False`
+- `judge_metrics: list[str] | None = None` (optional subset of `faithfulness`, `answer_relevancy`, `contextual_relevancy`; `contextual_relevancy` is L3-only)
+- `example_ids_file: str | None = None` (optional path to a text file of `query_id`s, one per line; mutually exclusive with `--limit`)
+- `allow_test: bool = False` (must be `true` together with `example_ids_file` to allow `split: test` without `--allow-test`)
 - `repeats: int = 1`
 - `seed: int = 42`
 - `trace: bool = True`

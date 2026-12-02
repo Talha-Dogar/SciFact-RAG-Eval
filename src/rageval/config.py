@@ -31,8 +31,12 @@ class EvalConfig(BaseModel):
     split: Literal["train", "dev", "test"]
     golden_path: str = "data/golden.jsonl"
     slots: dict[str, SlotConfig]
+    context_k: int | None = Field(default=None, ge=1)
     metrics: list[str]
     judge: bool = False
+    judge_metrics: list[str] | None = None
+    example_ids_file: str | None = None
+    allow_test: bool = False
     repeats: int = 1
     seed: int = 42
     trace: bool = True
@@ -62,6 +66,22 @@ class EvalConfig(BaseModel):
                 f"Level {self.level.value} has extra disallowed slots: {sorted(extra)}"
             )
 
+        return self
+
+    @model_validator(mode="after")
+    def validate_judge_metrics(self) -> "EvalConfig":
+        """Validate judge_metrics names and level compatibility."""
+        allowed = {"faithfulness", "answer_relevancy", "contextual_relevancy"}
+        if self.judge_metrics is not None:
+            unknown = sorted(set(self.judge_metrics) - allowed)
+            if unknown:
+                raise ValueError(
+                    f"Unknown judge_metrics: {unknown}. Allowed values: {sorted(allowed)}"
+                )
+            if self.level == Level.l1 and self.judge_metrics:
+                raise ValueError("judge_metrics are not supported at level 'l1'.")
+            if self.level == Level.l2 and "contextual_relevancy" in self.judge_metrics:
+                raise ValueError("contextual_relevancy is only supported at level 'l3', not 'l2'.")
         return self
 
 
@@ -94,6 +114,12 @@ def compute_config_hash(
         "source": config.source,
         "split": config.split,
     }
+    if config.judge_metrics is not None:
+        canonical_dict["judge_metrics"] = sorted(config.judge_metrics)
+    if config.example_ids_file is not None:
+        canonical_dict["example_ids_file"] = config.example_ids_file
+    if config.allow_test:
+        canonical_dict["allow_test"] = True
     encoded = json.dumps(canonical_dict, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
 

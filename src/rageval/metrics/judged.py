@@ -65,6 +65,7 @@ def compute_judged_metrics(
     generation: GenerationRecord,
     context_docs: list[RetrievedDoc],
     level: str,
+    judge_metrics: list[str] | None = None,
 ) -> tuple[dict[str, float | None], dict[str, str], dict[str, str]]:
     """Compute judged metrics (faithfulness, answer_relevancy, contextual_relevancy).
 

@@ -111,7 +111,10 @@ def run(
     if split is not None:
         eval_cfg.split = split  # type: ignore[assignment]
 
-    if eval_cfg.split == "test" and not allow_test:
+    effective_allow_test = allow_test or (
+        eval_cfg.allow_test and eval_cfg.example_ids_file is not None
+    )
+    if eval_cfg.split == "test" and not effective_allow_test:
         typer.echo(
             "Refusal: Access to 'test' split is forbidden without --allow-test. "
             "Never evaluate, tune on, or inspect the test split without explicit permission.",
