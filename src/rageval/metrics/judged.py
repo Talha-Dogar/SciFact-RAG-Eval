@@ -87,31 +87,39 @@ def compute_judged_metrics(
     )
 
     # 1. Faithfulness (L2, L3)
-    try:
-        faith_metric = FaithfulnessMetric(model=judge_llm, verbose_mode=False)
-        faith_metric.measure(test_case)
-        scores["faithfulness"] = faith_metric.score
-        if faith_metric.reason:
-            reasons["faithfulness"] = faith_metric.reason
-    except (RuntimeError, ValueError, TypeError) as exc:
-        scores["faithfulness"] = None
-        errors["faithfulness"] = str(exc)
+    if judge_metrics is None or "faithfulness" in judge_metrics:
+        try:
+            faith_metric = FaithfulnessMetric(
+                model=judge_llm, verbose_mode=False, include_reason=False
+            )
+            faith_metric.measure(test_case)
+            scores["faithfulness"] = faith_metric.score
+            if faith_metric.reason:
+                reasons["faithfulness"] = faith_metric.reason
+        except (RuntimeError, ValueError, TypeError) as exc:
+            scores["faithfulness"] = None
+            errors["faithfulness"] = str(exc)
 
     # 2. Answer Relevancy (L2, L3)
-    try:
-        ans_metric = AnswerRelevancyMetric(model=judge_llm, verbose_mode=False)
-        ans_metric.measure(test_case)
-        scores["answer_relevancy"] = ans_metric.score
-        if ans_metric.reason:
-            reasons["answer_relevancy"] = ans_metric.reason
-    except (RuntimeError, ValueError, TypeError) as exc:
-        scores["answer_relevancy"] = None
-        errors["answer_relevancy"] = str(exc)
+    if judge_metrics is None or "answer_relevancy" in judge_metrics:
+        try:
+            ans_metric = AnswerRelevancyMetric(
+                model=judge_llm, verbose_mode=False, include_reason=False
+            )
+            ans_metric.measure(test_case)
+            scores["answer_relevancy"] = ans_metric.score
+            if ans_metric.reason:
+                reasons["answer_relevancy"] = ans_metric.reason
+        except (RuntimeError, ValueError, TypeError) as exc:
+            scores["answer_relevancy"] = None
+            errors["answer_relevancy"] = str(exc)
 
     # 3. Contextual Relevancy (L3 only)
-    if level == "l3":
+    if level == "l3" and (judge_metrics is None or "contextual_relevancy" in judge_metrics):
         try:
-            ctx_metric = ContextualRelevancyMetric(model=judge_llm, verbose_mode=False)
+            ctx_metric = ContextualRelevancyMetric(
+                model=judge_llm, verbose_mode=False, include_reason=False
+            )
             ctx_metric.measure(test_case)
             scores["contextual_relevancy"] = ctx_metric.score
             if ctx_metric.reason:
