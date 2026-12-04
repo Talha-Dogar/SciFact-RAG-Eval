@@ -15,7 +15,7 @@ Comparative evaluation happens only at L3 (end to end), on the golden dev set. L
 |---|---|---|---|---|---|
 | V1 | Retrieval method | Dense (`bge-small-en-v1.5`) | Hybrid dense + BM25 (RRF) | Scientific terminology favours lexical matching, so recall rises | Fewer `retrieval_miss` |
 | V2 | Reranker | None | `cross-encoder/ms-marco-MiniLM-L-6-v2`, top-20 to top-5 | Better ranking improves citation precision and faithfulness | Fewer `ranking_loss` |
-| V3 | Embedding model | `bge-small-en-v1.5` | `bge-base-en-v1.5` | A larger model from the same family raises recall | Fewer `retrieval_miss` |
+| V3 | Embedding model | `bge-small-en-v1.5` | `SmartComponents/bge-micro-v2` | A smaller, faster embedding model lowers retrieval quality and may degrade end-to-end metrics | More `retrieval_miss` |
 | V4 | Top-K to generator | K = 5 | K = 3 | Gold evidence is usually one document, so less context reduces noise | Fewer `unsupported_answer`, possible more `retrieval_miss` |
 | V5 | Prompt | `rag_grounded_v1` | `rag_grounded_v2` (stricter abstention and citation rules) | Clearer rules cut abstention and citation errors | Fewer `missed_abstention` and `citation_error` |
 

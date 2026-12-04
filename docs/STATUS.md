@@ -23,11 +23,12 @@ Progress board. Read it at the start of every session. Task specs live in `tasks
 | 6 | Golden dataset creation and human validation | 2, 3 | yes | done | `dataset_analysis/golden/golden.jsonl` |
 | 7 | Baseline retriever and L1 eval | 2, 5 | no | done | `docs/findings/baseline.md`, L1 section (expected) |
 | 8 | Baseline generator and L2 eval with gold context | 5, 6 | no | done | `docs/findings/baseline.md`, L2 section (expected) |
-| 9 | Baseline pipeline assembly, L3 run, then freeze with tag `baseline-v1` | 7, 8 | yes | todo | `docs/findings/baseline.md`, L3 section (expected) |
-| 10 | Variant runs, one row per variant, each changing one slot | 9 | no | todo | `docs/findings/10_V<n>.md` per variant (rows added after task 4) |
-| 11 | Compare and analyze | 9, 10 | no | todo | `docs/findings/11_analysis.md` (expected) |
-| 12 | Final report | all findings | no | todo | `docs/report.md` (expected) |
+| 9 | Baseline pipeline assembly, L3 run, then freeze with tag `baseline-v1` | 7, 8 | yes | approved | `docs/findings/baseline.md`, L3 section (expected) |
+| 10 | Variant runs, one row per variant, each changing one slot (V3, V5) | 9 | no | done | `docs/findings/10_V3.md` (`runs/20261201-233119_l3_V3_10d87aa6`), `docs/findings/10_V5.md` (`runs/20261202-120227_l3_V5_cf94156e`) |
+| 11 | Compare and analyze | 9, 10 | no | done | `docs/findings/11_analysis.md` |
+| 12 | Final report | all findings | no | done | `docs/report.md` |
 | 13 | NEI validation | 6 | no | done | `data/golden/nei_check.jsonl` |
+| 14 | Contextual relevancy spot-check | 9 | no | done | `docs/findings/14_cr_spotcheck.md` |
 
 ## Parallel work
 - Task 6 can start as soon as task 3 is `approved`.

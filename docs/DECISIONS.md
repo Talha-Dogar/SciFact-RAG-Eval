@@ -34,3 +34,20 @@ Locked choices with one-line reasons. Append-only: planning tasks add rows, and 
   │ (~25 examples each in dev/test combined) with 
   │ all unanswerable queries designated as        
   │ NOT_ENOUGH_INFO following corpus verification.
+
+| D10 | - Contextual relevancy is not run on all dev examples. It runs once on 8 representative golden dev examples (2 per query type) on the frozen baseline (task 14). Reason: it makes the most judge calls per example, and the failure breakdown already covers retrieval noise.
+
+| D11 | Task 10 compares only V3 (modified:              
+    smaller/faster embedding model) and V5                   
+    (`rag_grounded_v2`) against `baseline-v1` | Tests        
+    sensitivity to weaker, faster retrieval alongside        
+    prompt-level generation/citation improvements | 
+
+| D12 | V5 (`rag_grounded_v2`) tightens     
+    citation precision, false-abstention        
+    avoidance, and `CONTRADICT` checking |      
+    Baseline L3 had `missed_abstention_rate =   
+    0.0000`, but `citation_precision = 0.8563`, 
+    `false_abstention_rate = 0.0833`, and 4/12  
+    `CONTRADICT` claims misclassified as        
+    `SUPPORT` |  

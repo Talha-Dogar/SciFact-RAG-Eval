@@ -9,7 +9,7 @@ Three levels are evaluated separately:
 - **L2 Generator (gold context):** given the right papers, is the verdict and citation correct?
 - **L3 End to end:** what does a real user get, and which component caused each failure?
 
-Ground truth comes from each claim's `evidence` field in the labeled splits (see `docs/findings/02_dataset.md`). The test split has no labels and is not used.
+Ground truth comes from each claim's `evidence` field in the labeled splits (see `docs/findings/02_dataset.md`). The SciFact `claims_test.jsonl` has no labels and is not used. The golden file's own `test` partition is held out: it is not used for tuning, variant comparison, or the contextual relevancy spot-check (task 14, which uses dev examples). It is reserved for a possible single final run, which needs its own decision first.
 
 ## Tiers
 
@@ -57,7 +57,7 @@ Data: golden set. The generator receives retrieved context instead of gold conte
 | Citation precision, recall, validity | Tests citing ability under distractor documents. | Same as L2, with validity checked against the retrieved context. |
 | Faithfulness (`deepeval`) | Catches answers that go beyond the retrieved context, including reliance on distractor papers. | Judge model `DeepSeek-V4-Pro-0813`; context is the retrieved docs passed to the generator; `--limit` in dev. |
 | Answer relevancy (`deepeval`) | Confirms the explanation addresses the question under noisy retrieval. | Same judge and `--limit` rules; question and generated answer. |
-| Contextual relevancy (`deepeval`) | Measures how much of the retrieved context is relevant to the question, a judged view of retrieval noise. | Same judge and `--limit` rules; question and retrieved context. |
+| Contextual relevancy (`deepeval`, spot-check only) | Measures how much of the retrieved context is relevant to the question, a judged view of retrieval noise. | Not run on every dev example. Run once on the frozen baseline on 8 golden dev examples (2 per query type), listed in `configs/samples/dev_cr_sample.txt` (task 14). Same judge; question and retrieved context. Diagnostic only, not a statistic. |
 | Failure breakdown by cause | Identifies which component to improve in the variant phase. | Rule-based classifier comparing retrieved docs to gold docs; causes: `retrieval_miss`, `ranking_loss`, `generation_error`, `unsupported_answer`, `false_abstention`, `missed_abstention`, `citation_error`, `format_error`. |
 | Latency and cost per query | Needed to judge whether a gain justifies a more expensive variant. | Token counts and wall-clock time per query from the run's `latency.json`. |
 
@@ -66,7 +66,7 @@ Data: golden set. The generator receives retrieved context instead of gold conte
 - Toxicity: irrelevant for scientific abstracts.
 - GEval against a reference answer: verdict and citations are already checkable deterministically. `GEval` is reserved for judged criteria that no native `deepeval` metric covers (see Tiers).
 - Redundant retrieval metrics beyond those listed: with about one gold doc per claim they move together.
-
+- Contextual relevancy on every dev example: it makes the most judge calls per example (about one per retrieved document). It is replaced by the test-sample spot-check in the L3 table.
 ## Golden-set requirements
 
 - Evaluated on the dev partition for L1, L2, and L3 benchmarks. The test split is unused until final testing.
@@ -78,3 +78,4 @@ Data: golden set. The generator receives retrieved context instead of gold conte
 - Dev and test examples never share a `source_claim_id`.
 - Report per-class counts beside every percentage; with about 25 examples per class, one example moves a class score by about 4 points.
 - Counts come from the golden file's own `stats` output.
+- Built from dev claims only. Train stays free for L1 tuning and L1 metrics. The SciFact test split is unused. The golden file is split into `dev` and `test` partitions by `source_claim_id`; the `test` partition is held out as described in the use case section.
