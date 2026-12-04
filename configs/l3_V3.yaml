@@ -1,0 +1,58 @@
+name: l3_V3
+level: l3
+source: golden
+split: dev
+golden_path: data/golden/golden.jsonl
+slots:
+  chunker:
+    name: whole_doc
+    params: {}
+  embedder:
+    name: bge_small
+    params:
+      model_name: SmartComponents/bge-micro-v2
+      normalize_embeddings: true
+  retriever:
+    name: dense
+    params:
+      k: 20
+      chunker_name: whole_doc
+      chunker_params: {}
+      embedder_name: bge_small
+      embedder_params:
+        model_name: SmartComponents/bge-micro-v2
+        normalize_embeddings: true
+  reranker:
+    name: passthrough
+    params: {}
+  context_formatter:
+    name: id_tagged
+    params: {}
+  prompt:
+    name: rag_grounded_v1
+    params: {}
+  generator:
+    name: deepseek_chat
+    params:
+      temperature: 0.0
+      max_tokens: 1024
+context_k: 5
+metrics:
+  - recall_at_5
+  - recall_at_20
+  - mrr
+  - verdict_accuracy
+  - verdict_macro_f1
+  - missed_abstention
+  - false_abstention
+  - citation_precision
+  - citation_recall
+  - citation_validity
+  - faithfulness
+  - answer_relevancy
+  - contextual_relevancy
+judge: true
+judge_metrics: [faithfulness, answer_relevancy]
+repeats: 1
+seed: 42
+trace: true
