@@ -215,6 +215,13 @@ def compare(
         if slots_a.get(k) != slots_b.get(k):
             slot_diffs.append(k)
 
+    # If embedder changed, ignore mirrored retriever.params.embedder_params differences
+    if "embedder" in slot_diffs and "retriever" in slot_diffs:
+        ret_a = {**slots_a.get("retriever", {}), "params": {k: v for k, v in slots_a.get("retriever", {}).get("params", {}).items() if k != "embedder_params"}}
+        ret_b = {**slots_b.get("retriever", {}), "params": {k: v for k, v in slots_b.get("retriever", {}).get("params", {}).items() if k != "embedder_params"}}
+        if ret_a == ret_b:
+            slot_diffs.remove("retriever")
+
     if len(slot_diffs) > 1:
         typer.echo(
             f"Error: One-slot rule violated. Found differences in {len(slot_diffs)} slots: {slot_diffs}. "

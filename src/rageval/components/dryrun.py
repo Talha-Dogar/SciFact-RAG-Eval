@@ -170,6 +170,14 @@ class RagGroundedV1Prompt(BasePromptLoader):
         super().__init__("rag_grounded_v1", "prompts/rag_grounded_v1.txt", prompt_file)
 
 
+@register("prompt", "rag_grounded_v2", params_schema=PromptParams)
+class RagGroundedV2Prompt(BasePromptLoader):
+    """Prompt loader for rag_grounded_v2."""
+
+    def __init__(self, prompt_file: str | None = None) -> None:
+        super().__init__("rag_grounded_v2", "prompts/rag_grounded_v2.py", prompt_file)
+
+
 class DryrunGeneratorParams(BaseModel):
     pass
 
