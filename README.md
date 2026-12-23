@@ -14,6 +14,20 @@ Evaluation is split into three levels:
 - **L2 (Generator, Oracle Context):** Feeds the generator only the ground-truth evidence abstracts (`gold_evidence`) to measure verdict accuracy, citation grounding, and abstention behavior without retrieval noise.
 - **L3 (End to End):** Connects retriever and generator to measure what an end user actually receives, and assigns every failure to a concrete stage or cause.
 
+```mermaid
+flowchart LR
+    Q["Golden dev query"] --> C["chunker<br/>(whole_doc)"]
+    C --> E["embedder<br/>(bge-small / V3: bge-micro-v2)"]
+    E --> R["retriever<br/>(dense Chroma, k=20)"]
+    R --> RR["reranker<br/>(passthrough)"]
+    RR -->|"L1 eval:<br/>Recall@K, MRR, NDCG@K"| L1["L1 Metrics"]
+    RR -->|"top-5 docs (L3)"| F["context_formatter<br/>([doc_id: ...])"]
+    G["gold_evidence (L2)"] -->|"oracle context"| F
+    F --> P["prompt<br/>(v1 / V5: v2)"]
+    P --> GEN["generator<br/>(DeepSeek-V4.1-Flash-1017)"]
+    GEN -->|"verdict + citations"| OUT["L2 / L3 Metrics<br/>+ Judge (DeepSeek-V4-Pro-0813)"]
+```
+
 **Non-goals:**
 - Full-text PDF ingestion (operates strictly on paper abstracts).
 - Training or fine-tuning custom embedding models or LLMs.
@@ -43,6 +57,10 @@ Integrity checks confirmed `0` missing corpus IDs, `0` out-of-range sentence ind
 2. **Query-style diversity:** Original SciFact entries are uniform, formal declarative assertions. Real users do not query a RAG assistant in a single synthetic template—they ask direct yes/no factual questions, conversational questions, open-ended mechanism/evidence questions, and out-of-scope questions. Rewriting claims into four distinct styles (`direct_factual`, `conversational`, `evidence_explanation`, and `unanswerable`) tests whether retrieval and verdict grounding hold under realistic phrasing shifts without leaking the expected verdict in the question wording.
 3. **Verified unanswerable (`NOT_ENOUGH_INFO`) examples via NEI check:** In SciFact, empty `evidence` only means the claim's originally cited abstract did not resolve the claim—another paper among the `5,183` corpus abstracts might still confirm or refute it. To ensure unanswerable queries truly cannot be answered from the corpus, `rageval golden nei-check` builds a shuffled 7-document pool per candidate (its originally cited abstracts plus top BM25 matches across the entire corpus) and runs two independent judge evaluations using the same judge model (`DeepSeek-V4-Pro-0813`) with two different prompts: a **neutral** prompt (asking whether a yes/no direction is supported) and an **adversarial** prompt (explicitly hunting for any supporting or refuting sentence). Only examples judged `NOT_ENOUGH_INFO` by **both** evaluators pass; any disagreement or `ANSWERABLE` decision rejects the example and promotes a replacement from the reserve pool into the same split.
 4. **Class balance, human validation, and leak-free splitting:** The golden set is balanced across `SUPPORT`, `CONTRADICT`, and `NOT_ENOUGH_INFO` (`29` evaluated golden `dev` examples: `12` `SUPPORT`, `12` `CONTRADICT`, `5` `NOT_ENOUGH_INFO`), LLM-drafted then human-validated, and strictly partitioned by `source_claim_id` so the `dev` and held-out `test` partitions never share an underlying claim.
+
+### Golden Dataset Distribution (`dev` split)
+
+![Golden Dev Dataset Distribution](docs/assets/golden_dev_distribution.svg)
 
 ### Golden Dataset Structure
 
@@ -192,6 +210,8 @@ Rather than reporting raw run logs, the experimentation on the `29`-example gold
 1. **High Retrieval Recall (`1.000`) Naturally Coexists with Low Contextual Relevancy (`0.184` mean):**
    `Recall@5 = 1.000` means the gold abstract reached the top-5 context window on every answerable claim, whereas `ContextualRelevancy` (`0.184` overall across the 8-query spot-check, all individual queries `< 0.50`) measures the fraction of *all* sentences across *all* retrieved abstracts that directly help answer the query. Because SciFact claims typically rely on a single gold document (median `1.0`) inside `3–5` retrieved whole abstracts (`whole_doc` chunking, median `8` sentences per abstract), ~80%+ of the context window consists of topically adjacent distractor abstracts or non-evidence abstract sentences. Unanswerable queries push the score even closer to zero (`0.074` group mean) because no document in the corpus answers them, turning the entire retrieved context into background noise even when the model correctly abstains.
 
+   ![Contextual Relevancy Spot-Check vs. Recall@5](docs/assets/contextual_relevancy.svg)
+
 2. **Why `Precision@K` Misleads on Single-Evidence Scientific Corpora:**
    With a median of `1` gold document per claim, even a theoretically perfect retriever returning the gold document at rank 1 inside `K = 5` is mathematically capped at `Precision@5 = 0.20` (`0.05` at `K = 20`). Worse, SciFact's `gold_evidence` labels are sparse—they record the specific paper linked to the original claim rather than exhaustively labeling every paper in the `5,183`-abstract corpus that addresses the question. A retriever that surfaces additional valid clinical or mechanistic papers would be penalized as false positives by `Precision@K`, making `Recall@K`, `MRR`, and `NDCG@K` much cleaner signals of retrieval quality.
 
@@ -201,9 +221,15 @@ Rather than reporting raw run logs, the experimentation on the `29`-example gold
 4. **Perfect LLM-Judge Scores (`1.00` Faithfulness & Relevancy) Can Mask `20.7%` Verdict Errors:**
    Every single `generation_error` in the L3 baseline (`4` of the `6` total errors, all on `CONTRADICT` claims misclassified as `SUPPORT`, yielding `66.7%` `CONTRADICT` recall) scored **`1.00` on `faithfulness`, `1.00` on `answer_relevancy`, and `1.00` on `citation_validity`**. In each case, the generator retrieved the right document, copied the exact refuting sentence, and summarized what the paper found accurately—yet still assigned the wrong logical polarity (`SUPPORT` instead of `CONTRADICT`). Standard RAG judge metrics verify grounding and on-topic answers, not logical negation/entailment polarity; without deterministic verdict checks against a balanced `SUPPORT`/`CONTRADICT` set, an LLM-judge dashboard alone would report `1.00` across the board and miss the primary failure mode.
 
+   ![L3 Baseline Metric Gap and 3x3 Confusion Matrix](docs/assets/baseline_metrics_and_confusion.svg)
+
 5. **The `L3 > L2` Retrieval Paradox (`0.801` vs. `0.758` Macro-F1):**
    Oracle-context generation (L2) is usually assumed to be an upper bound for end-to-end RAG (L3), yet L3 slightly outperformed L2 (`+0.043` macro-F1). On a claim where the single annotated gold document only stated an indirect risk relationship (causing the cautious L2 generator to abstain with `NOT_ENOUGH_INFO`), L3 corpus retrieval surfaced two other cohort studies stating the direct inverse relationship—turning a false abstention into a correct `CONTRADICT` verdict. When ground-truth annotations are single-document and indirect, corpus-wide retrieval can provide clearer corroborating evidence than the oracle label alone.
+
+   ![Baseline Stage Comparisons: L1 vs. L3 and L2 vs. L3](docs/assets/retrieval_generation_and_variants.svg)
 
 6. **Why Neither Variant Was Adopted (`V5` & `V3`) and What Attribution Missed:**
    - **Stricter prompting (`V5`, `rag_grounded_v2`):** Produced **`+0.000` macro-F1 delta** (`95% CI: [+0.000, +0.000]`, **Inconclusive**), left every failure count unchanged, increased total tokens (`89,997` vs. `79,671`), and lowered citation scores (`citation_precision` `0.856 → 0.805`, `citation_validity` `0.966 → 0.931`). Because the targeted errors (`missed_abstention`, `citation_error`) were already `0` in the baseline while all `6` baseline verdict errors already occurred in L2 with gold context, prompt rules could not fix reasoning-level polarity errors—and stricter rules only caused a false-abstention query to drop its citation, incurring a deterministic citation penalty.
    - **Smaller embedder sensitivity test (`V3`, `bge-micro-v2`):** Dropped `Recall@5` (`1.000 → 0.875`), lowered macro-F1 (`-0.038`), breached the 5-point `citation_validity` guardrail (`0.966 → 0.897`, **Rejected**), and did not even reduce retrieval p50 latency (`40.4 ms` vs. `28.4 ms`). Critically, when a gold document dropped out of the top-5 window and caused the generator to abstain, the rule-based failure classifier logged **`false_abstention` (`+1`)** while keeping **`retrieval_miss` at `0`**—showing that failure-attribution waterfalls must be paired with stage-level retrieval metrics (`Recall@5`) so upstream retrieval regressions are not misread as generator conservatism.
+
+   ![Variant Comparison: L3 Baseline vs. V3 vs. V5](docs/assets/variant_comparison.svg)
